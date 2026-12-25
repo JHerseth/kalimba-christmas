@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalimba Christmas practice</title>
+<meta name="claude:search" content="Rhythm-game practice page for a 21-key kalimba in C. Notes for eight Christmas carols fall down 21 lanes onto a drawn kalimba and light the tine to pluck, coloured by thumb. Can wait for the right note, keep score or just play, with speed, looping sections and microphone listening. Like Dance Dance Revolution or Guitar Hero for thumb piano.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e3a2f;--deep:#09281f;--ink:#fff6e4;--left:#ff6a55;--right:#ffd55e}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+button,select{font:500 16px Fredoka,"Trebuchet MS",system-ui,sans-serif;min-height:44px;border-radius:12px;border:2px solid #fff6e455;background:var(--deep);color:var(--ink);padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--right);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;min-height:600px;max-width:900px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:600}.r{display:flex;gap:8px;align-items:center}.r>*{flex:1 1 0}.r>h1{flex:1 1 auto}.r>.fix{flex:0 0 auto}
+#words{min-height:30px;text-align:center;font-size:20px;line-height:1.3;margin:0}#words b{color:var(--right);font-weight:600}
+#cv{flex:1;min-height:0;width:100%;display:block;border-radius:16px;touch-action:pan-y;cursor:pointer}
+#go{background:var(--left);border-color:var(--left);color:#2a0803;font-weight:600;font-size:18px}
+#msg{margin:0;text-align:center;font-size:15px;min-height:22px}
+label.sp{display:flex;align-items:center;gap:8px;font-size:15px}input[type=range]{accent-color:var(--right);flex:1;height:44px;width:100%}
+.help{max-width:900px;margin:auto;padding:16px 16px 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px 32px}.help h2{font-size:20px;margin:0 0 4px}.help p{margin:0 0 8px}
+@media(max-width:560px){#words{min-height:52px;font-size:19px}#msg{min-height:44px}h1{font-size:20px}}
+</style>
+<div id="app">
+<div class="r"><h1>Kalimba Christmas practice</h1><button id="mic" class="fix" aria-pressed="false">Listen</button></div>
+<div class="r"><select id="song" aria-label="Song"></select><select id="part" aria-label="Part of the song"></select></div>
+<div class="r" role="group" aria-label="Mode"><button data-m="wait">Wait for me</button><button data-m="score">Score me</button><button data-m="auto">Just play</button></div>
+<p id="words"></p>
+<canvas id="cv" role="img" aria-label="Notes falling onto the kalimba tines"></canvas>
+<p id="msg" role="status"></p>
+<div class="r"><button id="go">Start</button><button id="again" class="fix">Restart</button><button id="loop" class="fix" aria-pressed="false">Loop</button><button id="snd" class="fix" aria-pressed="true">Sound</button></div>
+<label class="sp" for="speed"><span id="spv">Speed 70%</span><input id="speed" type="range" min="30" max="120" step="5" value="70"></label>
+</div>
+<section class="help">
+<div><h2>Reading the lanes</h2><p>Each lane is one tine, in the same order as on your kalimba. Pluck when the block touches the bar. Red blocks are for your left thumb and yellow for your right; the white centre tine can be either. Numbers and dots match your manual.</p></div>
+<div><h2>Modes</h2><p><b>Wait for me</b> holds each note until you play it. <b>Score me</b> keeps moving and rates your timing. <b>Just play</b> runs by itself, so you can listen or play along.</p></div>
+<div><h2>Listening</h2><p>With Listen on, the page hears your real kalimba, and its own sound goes quiet. Tune first, since a tine that is far off won’t be recognised. Without it, tap the lanes. Space starts and pauses.</p></div>
+</section>
+<script>
+/*DATA*/
+// ABC-style: C is middle C, c the octave above, G, the octave below. Numbers are lengths. ~ holds the previous syllable.
+const SONGS=[
+{t:'Good King Wenceslas',lvl:'easy',bpm:120,u:2,p:[
+['C2C2C2D2|C2C2G,4|A,2G,2A,2B,2|C4C4','Good King Wen- ces- las looked out on the feast of Ste- phen,'],
+['C2C2C2D2|C2C2G,4|A,2G,2A,2B,2|C4C4','when the snow lay round a- bout, deep and crisp and e- ven.'],
+['G2F2E2D2|E2D2C4|A,2G,2A,2B,2|C4C4','Bright- ly shone the moon that night, though the frost was cru- el,'],
+['G,2G,2A,2B,2|C2C2D4|G2F2E2D2|C4F4|C8','when a poor man came in sight, gath- ’ring win- ter fu- ~ el.']]},
+{t:'Jingle Bells',lvl:'easy',bpm:150,u:2,p:[
+['E2E2E4|E2E2E4|E2G2C3D|E8','Jin- gle bells, jin- gle bells, jin- gle all the way!'],
+['F2F2F3F|F2E2E2EE|E2D2D2E2|D4G4','Oh what fun it is to ride in a one horse o- pen sleigh, hey!'],
+['E2E2E4|E2E2E4|E2G2C3D|E8','Jin- gle bells, jin- gle bells, jin- gle all the way!'],
+['F2F2F3F|F2E2E2EE|G2G2F2D2|C8','Oh what fun it is to ride in a one horse o- pen sleigh!'],
+['G,2E2D2C2|G,6G,G,|G,2E2D2C2|A,8','Dash- ing through the snow in a one horse o- pen sleigh,'],
+['A,2F2E2D2|B,8|G2G2F2D2|E8','o’er the fields we go, laugh- ing all the way.'],
+['G,2E2D2C2|G,8|G,2E2D2C2|A,6A,2','Bells on bob- tails ring, mak- ing spi- rits bright. What'],
+['A,2F2E2D2|G2G2G2G2|A2G2F2D2|C8','fun it is to ride and sing a sleigh- ing song to- night!']]},
+{t:'We Wish You a Merry Christmas',lvl:'medium',bpm:130,u:2,p:[
+['G,2|C2CDCB,|A,2A,2A,2|D2DEDC|B,2G,2','We wish you a mer- ry Christ- mas, we wish you a mer- ry Christ- mas,'],
+['G,2|E2EFED|C2A,2G,G,|A,2D2B,2|C4','we wish you a mer- ry Christ- mas and a hap- py new year.'],
+['G,2|C2C2C2|B,4B,2|C2B,2A,2|G,4','Good tid- ings we bring to you and your kin,'],
+['D2|E2D2C2|G2G,2G,G,|A,2D2B,2|C4','good tid- ings for Christ- mas and a hap- py new year.']]},
+{t:'O Christmas Tree',sub:'O Tannenbaum',lvl:'medium',bpm:90,u:4,p:[
+['G,2|C3CC6D2|E3EE6','O Tan- nen- baum, o Tan- nen- baum,'],
+['E2|D2E2F4B,4|D4C4z2','wie treu sind dei- ne Blät- ter!'],
+['G2|G2E2A6G2|G2F2F6F2|F2D2G6F2|F2E2E4z2','Du grünst nicht nur zur Som- mer- zeit, nein, auch im Win- ter, wenn es schneit.'],
+['G,2|C3CC6D2|E3EE6','O Tan- nen- baum, o Tan- nen- baum,'],
+['E2|D2E2F4B,4|D4C4z2','wie treu sind dei- ne Blät- ter!']]},
+{t:'Silent Night',sub:'Glade jul',lvl:'medium',bpm:84,u:2,p:[
+['G3AG2|E6|G3AG2|E6','Si- ~ lent night, ho- ~ ly night,'],
+['d4d2|B6|c4c2|G6','all is calm, all is bright.'],
+['A4A2|c3BA2|G3AG2|E6','Round yon Vir- ~ gin, Mo- ther and Child,'],
+['A4A2|c3BA2|G3AG2|E6','Ho- ly In- fant so ten- der and mild,'],
+['d4d2|f3dB2|c6|e6','sleep in hea- ven- ly peace, ~'],
+['c2G2E2|G3FD2|C6','sleep ~ in hea- ven- ly peace.']]},
+{t:'God Rest Ye Merry, Gentlemen',lvl:'medium',bpm:130,u:2,p:[
+['A,2|A,2E2E2D2|C2B,2A,2G,2|A,2B,2C2D2|E6','God rest ye mer- ry gen- tle- men, let noth- ing you dis- may,'],
+['A,2|A,2E2E2D2|C2B,2A,2G,2|A,2B,2C2D2|E6','for Je- sus Christ our Sa- vi- our was born up- on this day,'],
+['E2|F2D2E2F2|G2A2E2D2|C2A,2B,2C2|D4','to save us all from Sa- tan’s power when we were gone a- stray.'],
+['C2D2|E4F2E2|E2D2C2B,2|A,4','O ~ ti- dings of com- fort and ~ joy,'],
+['C4/3B,4/3A,4/3|D4','com- fort and joy,'],
+['C2D2|E2F2G2A2|E2D2C2B,2|A,8','O ~ ti- dings of com- fort and ~ ~ joy.']]},
+{t:'O Come, All Ye Faithful',sub:'Adeste fideles',lvl:'harder',bpm:110,u:2,p:[
+['C2|C4G,2C2|D4G,4|E2D2E2F2|E4D2','O come, all ye faith- ful, joy- ful and tri- um- phant,'],
+['C2|C4B,2A,2|B,2C2D2E2|B,4A,3G,|G,8','O come ye, O come ye to Beth- ~ le- ~ hem.'],
+['G4F2E2|F4E4|D2E2C2D2|B,3A,G,2','Come and be- hold him, born the King of an- ~ gels;'],
+['C2|C2B,2C2D2|C4G,2','O come, let us a- dore him,'],
+['E2|E2D2E2F2|E4D2','O come, let us a- dore him,'],
+['E2|F2E2D2C2|B,4C2F2|E4D3C|C8','O come, let us a- dore him, Christ ~ the ~ Lord.']]},
+{t:'Joy to the World',lvl:'harder',bpm:130,u:2,p:[
+['c4B3A|G6F2|E4D4|C6','Joy to the world, the Lord is come!'],
+['G2|A6A2|B6B2|c6','Let earth re- ceive her King;'],
+['c2|c2B2A2G2|G3FE2','let ev- ~ ’ry ~ heart ~ ~'],
+['c2|c2B2A2G2|G3FE2','pre- pare ~ him ~ room ~ ~'],
+['E2|E2E2E2EF|G6','and heav’n and na- ture ~ sing,'],
+['FE|D2D2D2DE|F6','and ~ heav’n and na- ture ~ sing,'],
+['ED|C2c4A2|G3FE2F2|E4D4|C8','and ~ hea- ven and hea- ven and ~ na- ture sing.']]}];
+const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11},ORD=['D6','B5','G5','E5','C5','A4','F4','D4','B3','G3','F3','A3','C4','E4','G4','B4','D5','F5','A5','C6','E6'];
+const TINES=ORD.map((n,i)=>({n,i,d:'CDEFGAB'.indexOf(n[0])+1,o:n[1]-4,hz:440*2**((SEMI[n[0]]+12*(+n[1]+1)-69)/12)}));
+function parse(s){let t=0;const notes=[],bars=[],parts=[];
+  s.p.forEach(([m,w],pi)=>{const W=w.split(' ');let k=0;const from=t;
+    for(const [x,l,oc,a,b] of m.matchAll(/\||([A-Ga-gz])(,?)(\d+)?(?:\/(\d+))?/g)){if(x==='|'){bars.push(t);continue}
+      const len=(+(a??1))/(+(b??1));if(l!=='z'){const nm=l.toUpperCase()+(oc?3:l<'a'?4:5);notes.push({t,len,i:ORD.indexOf(nm),w:W[k++],p:pi})}t+=len}
+    bars.push(t);parts.push({from,to:t,W,used:k})});
+  return{notes,bars:[...new Set(bars.map(b=>+b.toFixed(3)))],parts,end:t}}
+/*END*/
+/*DSP*/
+class Ear{ // reports which tine was just plucked
+  constructor(sr,hz){this.sr=sr;this.hz=hz;this.h=[];this.cool=hz.map(()=>-9);this.hold=hz.map(()=>0);this.busy=-9;this.w={};for(const N of[4096,8192])this.w[N]=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N))}
+  level(x,f){const c=2*Math.cos(2*Math.PI*f/this.sr);let a=0,b=0;for(let i=0;i<x.length;i++){const s=x[i]+c*a-b;b=a;a=s}return 10*Math.log10((a*a+b*b-c*a*b)*(16/(x.length*x.length))+1e-10)}
+  feed(buf,now,want){const X={};for(const N of[4096,8192]){const w=this.w[N],o=buf.length-N,v=X[N]=new Float64Array(N);for(let i=0;i<N;i++)v[i]=buf[o+i]*w[i]}
+    const L=this.hz.map(f=>{const x=X[f<350?8192:4096];return Math.max(this.level(x,f*.985),this.level(x,f),this.level(x,f*1.015))}),mx=Math.max(...L),out=[];
+    if(this.h.length>5)L.forEach((l,i)=>{const e=i===want,rise=l-Math.min(...this.h.map(h=>h[i]));
+      if(l>-62&&rise>(e?6:9)&&l>mx-(e?10:3)){if(++this.hold[i]>=2&&now-this.cool[i]>.22){this.cool[i]=now;out.push(i)}}else this.hold[i]=0});
+    this.h.push(L);if(this.h.length>8)this.h.shift();
+    if(!out.length||now-this.busy<.13)return[];const e=out.includes(want),b=e?want:out.reduce((a,i)=>L[i]>L[a]?i:a);if(e||want<0)this.busy=now;return[b]}
+}
+/*END2*/
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let st={s:0,m:'wait',v:70,best:{},snd:true,loop:false};try{Object.assign(st,JSON.parse(localStorage.getItem('kalxmas')||'{}'))}catch{}
+if(!SONGS[st.s])st.s=0;
+const save=()=>{try{localStorage.setItem('kalxmas',JSON.stringify(st))}catch{}};
+let S,part=-1,notes=[],from=0,to=0,T=0,idx=0,run=false,flash=TINES.map(()=>0),fx=[],hits=0,streak=0,shown=-2,ended=false;
+const LEAD=6;
+// sound
+let ac=null,stream=null,an=null,ear=null,timer=0;
+const ctx=()=>{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+function tone(hz,vol=.35){const a=ctx(),t=a.currentTime,o=a.createGain();o.gain.setValueAtTime(0,t);o.gain.linearRampToValueAtTime(vol,t+.005);o.gain.exponentialRampToValueAtTime(.001,t+1.5);o.connect(a.destination);
+  for(const [m,v,l] of [[1,1,1.5],[2,hz<300?.3:.06,.8],[6.3,.07,.12]]){const q=a.createOscillator(),e=a.createGain();q.frequency.value=hz*m;e.gain.setValueAtTime(v,t);e.gain.exponentialRampToValueAtTime(.001,t+l);q.connect(e).connect(o);q.start(t);q.stop(t+l)}}
+const say=m=>{$('msg').textContent=m};
+function load(){S=parse(SONGS[st.s]);from=part<0?0:S.parts[part].from;to=part<0?S.end:S.parts[part].to;notes=S.notes.filter(n=>part<0||n.p===part);rewind()}
+function rewind(){T=from-LEAD;idx=0;hits=0;streak=0;ended=false;notes.forEach(n=>{n.r=0;n.snd=0});words();paintStill()}
+function setRun(r){if(r&&ended)rewind();run=r;$('go').textContent=r?'Pause':'Start';if(r){ctx();last=0;requestAnimationFrame(frame);say(st.m==='wait'?(stream?'Pluck the lit tine.':'Tap the lit tine, or turn on Listen and play your kalimba.'):'')}}
+function words(){const n=notes[Math.min(idx,notes.length-1)],p=n.p;const W=S.parts[p].W,k=S.notes.filter(x=>x.p===p).indexOf(n);const f=document.createDocumentFragment();let hold=k;while(W[hold]==='~')hold--;
+  W.forEach((w,i)=>{if(w==='~')return;const e=document.createElement(i===hold?'b':'span');e.textContent=w.replace(/-$/,'');f.append(e);if(!w.endsWith('-'))f.append(' ')});$('words').replaceChildren(f)}
+function finish(){const total=notes.length;
+  if(st.m==='score'){const pc=Math.round(hits/total*100),key=SONGS[st.s].t;let m=`${hits} of ${total} notes, ${pc}%.`;if(part<0){if(pc>(st.best[key]??-1)){st.best[key]=pc;m+=' New best!';save();names()}else m+=` Best ${st.best[key]}%.`}say(m)}else say('Finished. Nicely done.');
+  if(st.loop){rewind();return}ended=true;setRun(false)}
+function good(n,q){n.r=1;hits+=q;streak++;flash[n.i]=1;fx.push({i:n.i,a:1,s:st.m==='wait'?'':q===1?'Great':'OK'});}
+function next(){while(idx<notes.length&&notes[idx].r)idx++;words()}
+const rate=()=>SONGS[st.s].bpm/60*SONGS[st.s].u*st.v/100;
+function hit(i,mic){flash[i]=1;if(!run||st.m==='auto')return;
+  if(st.m==='wait'){const n=notes[idx];if(n&&n.i===i&&n.t-T<Math.max(2,rate()*.4)){good(n,1);next()}return}
+  const now=T-(mic?.09*rate():0);let b=null;for(const n of notes)if(!n.r&&n.i===i&&Math.abs(n.t-now)<.24*rate()&&(!b||Math.abs(n.t-now)<Math.abs(b.t-now)))b=n;
+  if(b){good(b,Math.abs(b.t-now)<.13*rate()?1:.5);next();say(`Streak ${streak}`)}}
+let last=0;
+function frame(ts){if(!run)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;let nt=T+dt*rate();
+  if(st.m==='wait'){const n=notes[idx];if(n&&nt>=n.t)nt=n.t}
+  T=nt;
+  if(st.m==='auto')while(notes[idx]&&notes[idx].t<=T){const n=notes[idx];n.r=1;flash[n.i]=1;fx.push({i:n.i,a:1,s:''});if(st.snd&&!stream)tone(TINES[n.i].hz);idx++;words()}
+  if(st.m==='score'){let m=0;for(const n of notes)if(!n.r&&n.t<T-.34*rate()){n.r=2;m=1;streak=0;fx.push({i:n.i,a:1,s:'Miss'})}if(m)next()}
+  draw(dt);
+  if(T>=to&&idx>=notes.length)finish();
+  requestAnimationFrame(frame)}
+function paintStill(){if(!run)draw(0)}
+// picture
+let W=0,H=0;
+const snow=Array.from({length:46},(_,i)=>[Math.abs(Math.sin(i*127.1+3)*43758.5)%1,Math.abs(Math.sin(i*311.7+9)*24634.6)%1,1+i%3]);
+const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2))};
+const col=i=>i<10?'#ff6a55':i>10?'#ffd55e':'#ffffff';
+function face(t,x,y,s,c){g.fillStyle=c;g.font=`600 ${s}px Fredoka,"Trebuchet MS",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t.d,x,y);for(let k=0;k<Math.abs(t.o);k++){g.beginPath();g.arc(x,t.o>0?y-s*.62-k*s*.32:y+s*.58,Math.max(1.3,s*.1),0,7);g.fill()}}
+function draw(dt){
+  if(!W)return;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#09281f';g.fillRect(0,0,W,H);
+  const pad=Math.min(14,W*.02),lw=(W-2*pad)/21,cx=i=>pad+lw*(i+.5),hy=H*.66,px=Math.max(15,hy/16),fs=Math.min(20,Math.max(12,lw*.72));
+  g.fillStyle='#fff6e4';for(const [a,b,r] of snow){g.globalAlpha=.16;g.beginPath();g.arc(a*W,((b+(calm?0:T*.006*r))%1+1)%1*hy,r,0,7);g.fill()}g.globalAlpha=1;
+  for(let i=0;i<21;i++)if(i%2){g.fillStyle='#ffffff0d';g.fillRect(cx(i)-lw/2,0,lw,hy)}
+  for(const b of S.bars){const y=hy-(b-T)*px;if(y>0&&y<hy&&b>=from&&b<=to){g.fillStyle='#fff6e42e';g.fillRect(pad,y,W-2*pad,1.5)}}
+  const nx=notes[idx];
+  if(nx){const gr=g.createLinearGradient(0,0,0,hy);gr.addColorStop(0,col(nx.i)+'00');gr.addColorStop(1,col(nx.i)+'55');g.fillStyle=gr;g.fillRect(cx(nx.i)-lw/2,0,lw,hy)}
+  // kalimba body
+  const by=hy-16;g.fillStyle='#6b3a22';rr(2,by,W-4,H-by+30,18);g.fill();g.fillStyle='#874c2d';rr(2,by,W-4,8,4);g.fill();
+  const drop=H-hy-26;
+  TINES.forEach((t,i)=>{const x=cx(i),k=Math.abs(i-10),len=drop*(1-k*.052),tw=lw*.8,f=flash[i],on=nx&&nx.i===i;
+    g.fillStyle='#3a1d0f';rr(x-tw/2+2,hy+3,tw,len,tw/2);g.fill();
+    const s=g.createLinearGradient(x-tw/2,0,x+tw/2,0);s.addColorStop(0,'#98a09d');s.addColorStop(.4,'#f1f4f1');s.addColorStop(1,'#8b9390');g.fillStyle=s;rr(x-tw/2,hy-10,tw,len+10,tw/2);g.fill();
+    if(on||f>0){g.globalAlpha=on?.95:f;g.fillStyle=f>.3&&!on?'#ffffff':col(i);rr(x-tw/2,hy-10,tw,len+10,tw/2);g.fill();g.globalAlpha=1}
+    face(t,x,hy+len-fs*.95,fs,'#1c120c');flash[i]=Math.max(0,f-dt*4)});
+  g.fillStyle='#e8ece8';rr(pad/2,hy-5,W-pad,10,4);g.fill();g.fillStyle='#a9b1ad';g.fillRect(pad/2+3,hy+3,W-pad-6,2);
+  g.save();g.beginPath();g.rect(0,0,W,hy+lw*.3);g.clip();
+  for(let q=notes.length-1;q>=0;q--){const n=notes[q];if(n.r===1)continue;const y=hy-(n.t-T)*px,h=Math.max(fs*1.75,n.len*px-5);if(y-h>hy+20||y<-4)continue;const x=cx(n.i),w=lw*.94;
+    g.globalAlpha=n.r===2?.25:1;g.fillStyle=col(n.i);rr(x-w/2,y-h,w,h,6);g.fill();if(q===idx){g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}face(TINES[n.i],x,y-fs*.72-(TINES[n.i].o<0?2:0),fs,'#2a0c04');g.globalAlpha=1}
+  g.restore();
+  fx=fx.filter(e=>{e.a-=dt*2.2;if(e.a<=0)return false;const x=cx(e.i),r=(1-e.a)*lw*2.2+6;g.globalAlpha=e.a;if(e.s!=='Miss'&&!calm){g.strokeStyle='#fff6e4';g.lineWidth=2.5;for(let k=0;k<6;k++){const a=k*Math.PI/3;g.beginPath();g.moveTo(x+Math.cos(a)*r*.5,hy+Math.sin(a)*r*.5);g.lineTo(x+Math.cos(a)*r,hy+Math.sin(a)*r);g.stroke()}}
+    if(e.s){g.fillStyle='#fff6e4';g.font='600 18px Fredoka,"Trebuchet MS",sans-serif';g.textAlign='center';g.fillText(e.s,Math.min(W-28,Math.max(28,x)),hy-34-(1-e.a)*24)}g.globalAlpha=1;return true});
+}
+let dpr=1;const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;draw(0)});
+function names(){$('song').innerHTML=SONGS.map((s,i)=>`<option value="${i}">${s.t}${s.sub?` (${s.sub})`:''}, ${s.lvl}${st.best[s.t]!=null?`, best ${st.best[s.t]}%`:''}</option>`).join('');$('song').value=st.s}
+function parts(){$('part').innerHTML='<option value="-1">Whole song</option>'+SONGS[st.s].p.map(([,w],i)=>`<option value="${i}">Part ${i+1}: ${w.replace(/- /g,'').replace(/~ ?/g,'').split(' ').slice(0,4).join(' ')}</option>`).join('');$('part').value=part}
+function ui(){document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.m));$('loop').setAttribute('aria-pressed',st.loop);$('snd').setAttribute('aria-pressed',st.snd);$('speed').value=st.v;$('spv').textContent=`Speed ${st.v}%`}
+$('song').onchange=e=>{st.s=+e.target.value;part=-1;save();setRun(false);parts();load();say('')};
+$('part').onchange=e=>{part=+e.target.value;setRun(false);load();say('')};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.m=b.dataset.m;save();setRun(false);ui();rewind();say('')});
+$('go').onclick=()=>setRun(!run);$('again').onclick=()=>{setRun(false);rewind();setRun(true)};
+$('loop').onclick=()=>{st.loop=!st.loop;save();ui()};$('snd').onclick=()=>{st.snd=!st.snd;save();ui()};
+$('speed').oninput=e=>{st.v=+e.target.value;save();ui()};
+cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),pad=Math.min(14,W*.02),lw=(W-2*pad)/21,f=(e.clientX-r.left-pad)/lw;let i=Math.max(0,Math.min(20,Math.floor(f)));const n=notes[idx];if(run&&n&&Math.abs(f-.5-n.i)<1.3)i=n.i;if(st.snd&&!stream)tone(TINES[i].hz);hit(i,false);paintStill()};
+addEventListener('keydown',e=>{if(e.key===' '&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();setRun(!run)}});
+function deaf(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;$('mic').setAttribute('aria-pressed','false');$('mic').textContent='Listen'}
+$('mic').onclick=async()=>{if(stream){deaf();say('Stopped listening.');return}
+  try{const a=ctx();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});an=a.createAnalyser();an.fftSize=8192;a.createMediaStreamSource(stream).connect(an);ear=new Ear(a.sampleRate,TINES.map(t=>t.hz));const b=new Float32Array(8192);
+    timer=setInterval(()=>{an.getFloatTimeDomainData(b);const w=run&&notes[idx]?notes[idx].i:-1;for(const i of ear.feed(b,a.currentTime,w))hit(i,true);if(!run)draw(.03)},25);
+    $('mic').setAttribute('aria-pressed','true');$('mic').textContent='Listening';say('Listening. Pluck a tine and it should flash.')}
+  catch(e){stream=null;say(e.name==='NotFoundError'?'No microphone found.':'The microphone is blocked. Allow it for this site, and make sure the address starts with https. Tapping works, and so does playing along.')}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setRun(false)});
+names();parts();ui();load();ro.observe(cv);document.fonts?.ready.then(paintStill);
+}
+</script></body></html>
